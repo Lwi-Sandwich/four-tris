@@ -37,6 +37,8 @@ along with this program.  If not, see <http://www.gnu.org/licenses/gpl.html>.
 #include <ScreenCapture.au3>
 #include <Clipboard.au3>
 #include <Array.au3>
+#include <File.au3>
+#include <FileConstants.au3>
 #include <Color.au3>
 #include <APIGdiConstants.au3>
 
@@ -44,7 +46,6 @@ along with this program.  If not, see <http://www.gnu.org/licenses/gpl.html>.
 #include 'lib\Base64.au3'
 #include 'lib\Bass.au3'
 #include 'lib\LZNT.au3'
-
 
 Opt('TrayIconHide', 1)
 FileChangeDir(@ScriptDir)
@@ -2292,16 +2293,33 @@ Func Paste()
 			BagReseed()
 		EndIf
 
-	;StateDecode() Failed, Clipboard contains BMP?
-	ElseIf _ClipBoard_IsFormatAvailable($CF_BITMAP) Then
+	;StateDecode() Failed, try to load most recent screenshot from Pictures directory (for Linux)
+	Else
+		; On Linux/Wine, use Z: drive which maps to Linux root filesystem
+		; Get actual Linux home directory
+		Local $sLinuxHome = EnvGet("HOME") ; Gets actual Linux $HOME
+		If $sLinuxHome = "" Then $sLinuxHome = "/home/lwi" ; Fallback
 
-		If _ClipBoard_Open($GUI) Then
-			$Snap = _ClipBoard_GetDataEx($CF_BITMAP)
-			If $Snap <> 0 Then FillBoardFromBitmap($Snap)
+		; On Linux, load the most recent screenshot from ~/Pictures/Screenshots
+		; Use Z: drive prefix for Wine to access Linux filesystem
+		Local $sScreenshotDir = StringReplace("Z:" & $sLinuxHome & "/Pictures/Captures d’écran", "/", "\")
 
-			_ClipBoard_Close()
+		; Find most recent PNG file
+		Local $aFiles = _FileListToArray($sScreenshotDir, "*.png", $FLTA_FILES, True)
+		If IsArray($aFiles) And $aFiles[0] > 0 Then
+			; Sort by filename (GNOME Screenshot uses timestamp-based names, so newest will be last alphabetically)
+			_ArraySort($aFiles, 1, 1) ; Descending sort starting from index 1
+			Local $sLatestFile = $aFiles[1]
+
+			; Load the image
+			Local $hBitmap = _LoadPng($sLatestFile)
+			If $hBitmap <> 0 Then
+				FillBoardFromBitmap($hBitmap)
+				_WinAPI_DeleteObject($hBitmap)
+			EndIf
 		EndIf
 	EndIf
+
 EndFunc
 Func Undo()
 	If $UNDO_MAX = 0 Then Return
@@ -2464,16 +2482,9 @@ Func SnapScreen()
 	Return $HSnap
 EndFunc
 Func SnapBoard()
-	Local $Snap
-
-	GUISetState(@SW_HIDE)
-	Sleep(200)
-
-	$Snap = SnapScreen()
-	If $Snap <> 0 Then FillBoardFromBitmap($Snap)
-
-	_WinAPI_DeleteObject($Snap)
-	GUISetState()
+	; SNAP button now uses clipboard instead of screen capture
+	; Just call Paste() which handles clipboard images (including GNOME Screenshot CF_DIB format)
+	Paste()
 EndFunc
 Func FillBoardFromBitmap($Bitmap)
 	Local $BoardDC, $Pixel
@@ -2504,29 +2515,28 @@ Func FillBoardFromBitmap($Bitmap)
 
 	For $i = 0 To UBound($GRID) - 1
 		For $j = 0 To UBound($GRID, 2) - $k - 1
-
 			$Pixel = _WinAPI_GetPixel($BoardDC, Floor($i * $Cell) + $Center, Floor($Offset + $j * $Cell) + $Center)
 			$RGB   = _ColorGetRGB(BitAND($Pixel, 0x00FFFFFF))
 			$HSV   = _ColorConvertRGBtoHSL($RGB)
 
-			If $HSV[2] > 50 Then
+			If $HSV[2] > 20 Then
 				If $HSV[1] < 20 Then
 					$GRID[$i][$j+$k] = 8
 				Else
 					Switch $HSV[0]
-						Case 220 To 240, 0 To 15 ;red
+						Case 340 To 360, 0 To 15
 							$GRID[$i][$j+$k] = 5
-						Case 15 To 27 ;orange
+						Case 15 To 35
 							$GRID[$i][$j+$k] = 6
-						Case 27 To 45 ;yellow
+						Case 35 To 65
 							$GRID[$i][$j+$k] = 4
-						Case 45 To 100 ;green
+						Case 65 To 150
 							$GRID[$i][$j+$k] = 3
-						Case 100 To 135 ;cyan
+						Case 150 To 205
 							$GRID[$i][$j+$k] = 1
-						Case 135 To 175 ;blue
+						Case 205 To 255
 							$GRID[$i][$j+$k] = 2
-						Case 175 To 220 ;magenta
+						Case 255 To 340
 							$GRID[$i][$j+$k] = 7
 						Case Else
 							$GRID[$i][$j+$k] = 8
@@ -3834,6 +3844,7 @@ Func _LoadPng($FileName)
 
 	Return $HBITMAP
 EndFunc
+
 
 
 
