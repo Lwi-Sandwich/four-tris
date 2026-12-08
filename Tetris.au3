@@ -2300,9 +2300,13 @@ Func Paste()
 		Local $sLinuxHome = EnvGet("HOME") ; Gets actual Linux $HOME
 		If $sLinuxHome = "" Then $sLinuxHome = "/home/lwi" ; Fallback
 
-		; On Linux, load the most recent screenshot from ~/Pictures/Screenshots
+		; On Linux, load the most recent screenshot from $FOURTRIS_SCREENSHOT_DIR
+		; (a Linux path), defaulting to ~/Pictures/Screenshots
+		Local $sLinuxScreenshotDir = EnvGet("FOURTRIS_SCREENSHOT_DIR")
+		If $sLinuxScreenshotDir = "" Then $sLinuxScreenshotDir = $sLinuxHome & "/Pictures/Screenshots"
+
 		; Use Z: drive prefix for Wine to access Linux filesystem
-		Local $sScreenshotDir = StringReplace("Z:" & $sLinuxHome & "/Pictures/Captures d’écran", "/", "\")
+		Local $sScreenshotDir = StringReplace("Z:" & $sLinuxScreenshotDir, "/", "\")
 
 		; Find most recent PNG file
 		Local $aFiles = _FileListToArray($sScreenshotDir, "*.png", $FLTA_FILES, True)
