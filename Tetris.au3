@@ -2485,10 +2485,67 @@ Func SnapScreen()
 
 	Return $HSnap
 EndFunc
+;Returns the Unix path for a Windows path when running under Wine, '' otherwise.
+Func WineUnixPath($Path)
+	Local $r = DllCall('kernel32.dll', 'ptr', 'wine_get_unix_file_name', 'wstr', $Path)
+	If @error Or Not IsArray($r) Or $r[0] = 0 Then Return ''
+
+	Local $Len = DllCall('kernel32.dll', 'int', 'lstrlenA', 'ptr', $r[0])
+	Local $Unix = ''
+	If Not @error And $Len[0] > 0 Then
+		$Unix = DllStructGetData(DllStructCreate('char[' & $Len[0] & ']', $r[0]), 1)
+	EndIf
+
+	Local $Heap = DllCall('kernel32.dll', 'handle', 'GetProcessHeap')
+	If Not @error Then DllCall('kernel32.dll', 'bool', 'HeapFree', 'handle', $Heap[0], 'dword', 0, 'ptr', $r[0])
+
+	Return $Unix
+EndFunc
+;Linux/Wine: GDI capture can't see other windows (Wayland), so run
+;fourtris-snap.py, which opens the desktop's own region-select screenshot UI
+;and writes the selection to snap\snap.png, then 'ok'/'cancel'/'error' to snap\status.
+Func SnapScreenLinux()
+	Local $Dir    = @ScriptDir & '\snap'
+	Local $Status = $Dir & '\status'
+	Local $Png    = $Dir & '\snap.png'
+
+	If Not FileExists(@ScriptDir & '\fourtris-snap.py') Then Return 0
+	Local $Helper = WineUnixPath(@ScriptDir & '\fourtris-snap.py')
+	If $Helper = '' Then Return 0
+
+	DirCreate($Dir)
+	FileDelete($Status)
+	FileDelete($Png)
+
+	Run('start.exe /unix "' & $Helper & '"', @ScriptDir, @SW_HIDE)
+	If @error Then Return 0
+
+	Local $Timer = TimerInit()
+	While Not FileExists($Status)
+		If TimerDiff($Timer) > 120000 Then Return 0
+		Sleep(50)
+	WEnd
+	Sleep(50)
+	If StringStripWS(FileRead($Status), 3) <> 'ok' Then Return 0
+	If Not FileExists($Png) Then Return 0
+
+	Return _LoadPng($Png)
+EndFunc
 Func SnapBoard()
-	; SNAP button now uses clipboard instead of screen capture
-	; Just call Paste() which handles clipboard images (including GNOME Screenshot CF_DIB format)
-	Paste()
+	Local $Snap
+
+	GUISetState(@SW_HIDE)
+	Sleep(200)
+
+	If WineUnixPath(@ScriptDir) <> '' Then
+		$Snap = SnapScreenLinux()
+	Else
+		$Snap = SnapScreen()
+	EndIf
+	If $Snap <> 0 Then FillBoardFromBitmap($Snap)
+
+	_WinAPI_DeleteObject($Snap)
+	GUISetState()
 EndFunc
 Func FillBoardFromBitmap($Bitmap)
 	Local $BoardDC, $Pixel
