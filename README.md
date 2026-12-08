@@ -1,19 +1,35 @@
 # four-tris
+
 This is the source code for four-tris, an open source training tool for block-stacking games, built to allow you to quickly explore different situations and test different options and freely train in a Tetris-like environment.
+
+## Linux support
+
+The point of this fork is to support the screenshot tool on Linux via Wine. Since I'm a lazy dev
+I didn't spend time trying to adapt the actual thing. Instead, pressing Ctrl+V or
+the Screenshot button will read the latest file in your screenshot folder and parse it.
+
+#### Usage
+
+- Set `$FOURTRIS_SCREENSHOT_DIR` to whatever your current screenshot directory is. Default will be `$HOME/Pictures/Screenshots`
+- Take a screenshot of only the board (no queue) you want to recreate in four-tris
+- Save it, don't just copy it
+- Press the in-game button
+
+I know this is trash but so is AutoIt. I'm not spending time on this.
 
 ## Creating custom Skins
 
 You can add your own custom skins inside the `textures` folder.
 All custom skins must follow these requirements:
--   Must be a .png file.
--   Must have a resolution of 300 x 30 or higher as long as it keeps the same aspect ratio.
--   Must have a bit depth of 32 (transparency)
+
+- Must be a .png file.
+- Must have a resolution of 300 x 30 or higher as long as it keeps the same aspect ratio.
+- Must have a bit depth of 32 (transparency)
 
 You can follow this template for the placement of each different 'piece' (ZLOSIJT) and 'ghost piece'
 The last black square represents the color of an empty cell.
 
 <img src="https://i.imgur.com/8GRRW6f.png" alt="template skin" width="300">
-
 
 ## Reporting issues, suggestions, feedback, bugs
 
@@ -22,9 +38,10 @@ The last black square represents the color of an empty cell.
 3. If not, try to be descriptive and show how the bug occourred.
 
 ## Building
--   You will need the latest version of [AutoIt3](https://www.autoitscript.com/site/)
--   Run `git clone https://github.com/fiorescarlatto/four-tris.git`
--   Run `Tetris.au3` with the script interpreter.
+
+- You will need the latest version of [AutoIt3](https://www.autoitscript.com/site/)
+- Run `git clone https://github.com/fiorescarlatto/four-tris.git`
+- Run `Tetris.au3` with the script interpreter.
 
 If you want to build the script into an executable file (.exe) you can do so by running the the AutoIt 'Compiler'.
 A standalone up-to-date compiled version can be obtained from my discord server in `#current-version` as well as a showcase of some of the features coming with four-tris.
@@ -40,8 +57,8 @@ If you want to add a new feature or in generally contribute I recommend to get i
 <img src="https://i.imgur.com/SoawBhW.png" alt="discord logo" width="50">
 </a>
 
-
 ## License
+
     Copyright (C) 2020  github.com/fiorescarlatto
 
     This program is free software: you can redistribute it and/or modify
