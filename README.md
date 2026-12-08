@@ -4,18 +4,35 @@ This is the source code for four-tris, an open source training tool for block-st
 
 ## Linux support
 
-The point of this fork is to support the screenshot tool on Linux via Wine. Since I'm a lazy dev
-I didn't spend time trying to adapt the actual thing. Instead, pressing Ctrl+V or
-the Screenshot button will read the latest file in your screenshot folder and parse it.
+The point of this fork is to support the screenshot tool on Linux via Wine.
 
-#### Usage
+#### Screenshot button
 
-- Set `$FOURTRIS_SCREENSHOT_DIR` to whatever your current screenshot directory is. Default will be `$HOME/Pictures/Screenshots`
-- Take a screenshot of only the board (no queue) you want to recreate in four-tris
-- Save it, don't just copy it
-- Press the in-game button
+Works like on Windows: press it, select the board (no queue), and it gets imported.
 
-I know this is trash but so is AutoIt. I'm not spending time on this.
+Under Wine, four-tris hides itself and runs `fourtris-snap.py`, which opens your
+desktop's region screenshot tool through the xdg-desktop-portal Screenshot API
+(on GNOME: the normal drag-to-select screenshot UI; falls back to `gnome-screenshot -a`).
+The selection is handed back through a `snap/` folder next to the exe.
+
+- `fourtris-snap.py` must sit next to the exe and be executable.
+- Needs `python3` with PyGObject (`python3-gi`), which most desktops ship.
+- The copy your desktop saves to `~/Pictures/Screenshots` is deleted afterwards.
+  Set `FOURTRIS_KEEP_SCREENSHOT=1` to keep it.
+- On real Windows the original built-in selection overlay is still used.
+
+#### Ctrl+V
+
+If the clipboard doesn't contain a four-tris state, Ctrl+V loads the newest PNG in
+`$FOURTRIS_SCREENSHOT_DIR` (default `$HOME/Pictures/Screenshots`). The screenshot
+must be of the board only.
+
+#### Building on Linux
+
+Download the portable AutoIt3 zip from autoitscript.com, unzip it, then:
+
+    wine install/Au3Check.exe Tetris.au3
+    wine install/Aut2Exe/Aut2exe_x64.exe /in Tetris.au3 /out four-tris-linux-x64.exe /icon icon.ico /x64
 
 ## Creating custom Skins
 
